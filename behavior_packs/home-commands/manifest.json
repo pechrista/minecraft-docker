@@ -4,7 +4,7 @@
     "name": "Home Commands",
     "description": "Adds persistent home and back commands.",
     "uuid": "225b3118-de01-4cca-83a1-fe2d675e0142",
-    "version": [1, 0, 0],
+    "version": [1, 1, 0],
     "min_engine_version": [1, 21, 80]
   },
   "modules": [
@@ -13,7 +13,7 @@
       "language": "javascript",
       "type": "script",
       "uuid": "7e0a1f8a-01cc-4057-8643-c7098bd449c3",
-      "version": [1, 0, 0],
+      "version": [1, 1, 0],
       "entry": "scripts/main.js"
     }
   ],

@@ -1,0 +1,89 @@
+name: Validate and Publish Behavior Packs
+
+on:
+  pull_request:
+    paths:
+      - "behavior_packs/**"
+      - "scripts/package-behavior-pack.sh"
+      - ".github/workflows/behavior-packs.yml"
+  push:
+    branches:
+      - master
+    tags:
+      - "behavior-pack-*-v*"
+    paths:
+      - "behavior_packs/**"
+      - "scripts/package-behavior-pack.sh"
+      - ".github/workflows/behavior-packs.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate and package behavior packs
+        run: |
+          mkdir -p dist
+          found=false
+          for pack_dir in behavior_packs/*; do
+            [ -d "$pack_dir" ] || continue
+            found=true
+            ./scripts/package-behavior-pack.sh "$(basename "$pack_dir")" dist
+          done
+          if [ "$found" != true ]; then
+            echo "No behavior packs found." >&2
+            exit 1
+          fi
+
+      - name: Upload packaged behavior packs
+        uses: actions/upload-artifact@v4
+        with:
+          name: behavior-packs
+          path: dist/*.mcpack
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/behavior-pack-')
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Parse release tag
+        id: release
+        run: |
+          release=${GITHUB_REF_NAME#behavior-pack-}
+          pack=${release%-v*}
+          version=${release##*-v}
+          if [ "$GITHUB_REF_NAME" != "behavior-pack-${pack}-v${version}" ]; then
+            echo "Invalid behavior-pack tag: $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+          echo "pack=$pack" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Package release
+        run: |
+          mkdir -p dist
+          archive=$(./scripts/package-behavior-pack.sh \
+            "${{ steps.release.outputs.pack }}" \
+            dist \
+            "${{ steps.release.outputs.version }}")
+          shasum -a 256 "$archive" > "$archive.sha256"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/* \
+            --title "${{ steps.release.outputs.pack }} v${{ steps.release.outputs.version }}" \
+            --generate-notes

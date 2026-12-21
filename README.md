@@ -25,6 +25,10 @@ Each player can save 10 homes by default. Set `MC_HOMES_MAX` in the `bedrock-van
 environment to change the limit to a value from 1 through 50. Existing single-home data is
 automatically exposed as the named home `home`.
 
+Behavior packs are independently packaged and published from [`behavior_packs/`](behavior_packs/README.md).
+The Docker image uses the source from the current commit; external servers can install a
+versioned `.mcpack` from GitHub Releases.
+
 ## Before You Start
 
 - Docker and Docker Compose installed.

@@ -100,7 +100,7 @@ fi
 
 PACK_ID="225b3118-de01-4cca-83a1-fe2d675e0142"
 PACK_MODULE_ID="7e0a1f8a-01cc-4057-8643-c7098bd449c3"
-PACK_VERSION='[1, 0, 0]'
+PACK_VERSION='[1, 1, 0]'
 PACK_SOURCE="/opt/behavior-packs/home-commands"
 PACK_DESTINATION="/bedrock/behavior_packs/home-commands"
 PACK_CONFIG_DIR="/bedrock/config/$PACK_MODULE_ID"

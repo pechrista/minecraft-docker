@@ -1,7 +1,7 @@
 # Dynamic Minecraft Docker Functions
 function mc_start() {
   if [ -f ./docker-compose.yaml ] || [ -f ./docker-compose.yml ]; then
-    docker compose up --detach && docker compose logs -f
+    docker compose pull && docker compose up --detach && docker compose logs -f
   else
     echo "Error: No docker-compose file found in the current directory."
   fi
@@ -17,7 +17,7 @@ function mc_stop() {
 
 function mc_restart() {
   if [ -f ./docker-compose.yaml ] || [ -f ./docker-compose.yml ]; then
-    docker compose restart
+    docker compose pull && docker compose up --detach
   else
     echo "Error: No docker-compose file found in the current directory."
   fi

@@ -27,6 +27,7 @@ services:
       - "MC_SERVER_UDP_PORTS=${PUBLIC_IP:?set PUBLIC_IP in .env}:19140-19150:19140-19150"
       # Override any server.properties value with MC_<KEY> (uppercase, '-' -> '_').
       # Unset keys keep their server.properties value. Uncomment and edit as needed.
+      - MC_HOMES_MAX=10
       # - MC_SERVER_NAME=My Server
       # - MC_LEVEL_NAME=Bedrock level
       # - MC_LEVEL_SEED=

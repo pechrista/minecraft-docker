@@ -97,6 +97,42 @@ else
     echo "Warning: $PROPS_FILE not found; skipping environment overrides."
 fi
 
+PACK_ID="225b3118-de01-4cca-83a1-fe2d675e0142"
+PACK_MODULE_ID="7e0a1f8a-01cc-4057-8643-c7098bd449c3"
+PACK_VERSION='[1, 0, 0]'
+PACK_SOURCE="/opt/behavior-packs/home-commands"
+PACK_DESTINATION="/bedrock/behavior_packs/home-commands"
+PACK_CONFIG_DIR="/bedrock/config/$PACK_MODULE_ID"
+
+rm -rf "$PACK_DESTINATION"
+mkdir -p "$(dirname "$PACK_DESTINATION")"
+cp -R "$PACK_SOURCE" "$PACK_DESTINATION"
+mkdir -p "$PACK_CONFIG_DIR"
+cp /opt/script-config/home-commands-permissions.json "$PACK_CONFIG_DIR/permissions.json"
+
+LEVEL_NAME=$(awk -F= '$1 == "level-name" { print substr($0, index($0, "=") + 1); exit }' "$PROPS_FILE")
+LEVEL_NAME=${LEVEL_NAME:-Bedrock level}
+WORLD_DIR="/bedrock/worlds/$LEVEL_NAME"
+PACKS_FILE="$WORLD_DIR/world_behavior_packs.json"
+mkdir -p "$WORLD_DIR"
+
+if [ -f "$PACKS_FILE" ]; then
+    TMP_PACKS=$(mktemp)
+    jq \
+        --arg pack_id "$PACK_ID" \
+        --argjson version "$PACK_VERSION" \
+        'if type != "array" then
+            error("world_behavior_packs.json must contain an array")
+        else
+            map(select(.pack_id != $pack_id)) + [{"pack_id": $pack_id, "version": $version}]
+        end' \
+        "$PACKS_FILE" > "$TMP_PACKS"
+    cat "$TMP_PACKS" > "$PACKS_FILE"
+    rm -f "$TMP_PACKS"
+else
+    printf '[{"pack_id":"%s","version":%s}]\n' "$PACK_ID" "$PACK_VERSION" > "$PACKS_FILE"
+fi
+
 # Launch the server
 cd /bedrock
 chmod +x bedrock_server

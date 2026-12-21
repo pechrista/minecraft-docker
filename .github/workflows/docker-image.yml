@@ -15,10 +15,13 @@ jobs:
         include:
           - image_name: minecraft-bedrock
             file: ./Dockerfile
+            platforms: linux/amd64
           - image_name: minecraft-bedrock-backup
             file: ./Dockerfile.backup
+            platforms: linux/amd64,linux/arm64
           - image_name: minecraft-bedrock-tls-proxy
             file: ./Dockerfile.tls-proxy
+            platforms: linux/amd64,linux/arm64
 
     permissions:
       contents: read
@@ -62,6 +65,6 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ matrix.platforms }}
           cache-from: type=gha,scope=${{ matrix.image_name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image_name }}

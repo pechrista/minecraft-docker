@@ -1,7 +1,27 @@
 # Minecraft Bedrock Docker Stack
 
-Runs a Minecraft Bedrock server with automatic updates, nightly backups, and a TLS proxy
-with a free, auto-renewing Let's Encrypt certificate (required for iPhone/iPad players).
+Runs a Minecraft Bedrock server with Endstone plugin support, nightly backups, and a TLS
+proxy with a free, auto-renewing Let's Encrypt certificate (required for iPhone/iPad
+players).
+
+The server image includes:
+
+- Endstone 0.11.18, which supports Bedrock Dedicated Server 1.26.71.
+- Essentials-MakiTazo, pinned to a specific source commit.
+- `/sethome`, `/home`, `/delhome`, and `/back` commands. The plugin also provides `/tpa`,
+  `/rtp`, `/spawn`, and scoreboard features.
+
+Endstone currently publishes an x86-64 runtime only, so the server image is built for
+`linux/amd64`. The backup and TLS proxy images remain multi-architecture.
+
+Essentials-MakiTazo is a third-party plugin under a non-commercial license. In the pinned
+version, `/back` records the last death location, player-facing messages are primarily in
+Spanish, and its HUD scoreboard is enabled by default. Review the generated plugin
+configuration before treating this image as production-ready.
+
+The image removes the unrelated `/invsee` and `/endersee` commands from the plugin because
+the upstream implementation imports an undocumented optional dependency unconditionally
+and otherwise prevents the entire plugin from loading.
 
 ## Before You Start
 
@@ -44,8 +64,8 @@ chmod 600 .env
 docker compose up -d && docker compose logs -f
 ```
 
-The first start downloads the server and gets a certificate (about a minute). Players join
-with your `DOMAIN` and port `19132`.
+The first start downloads the Endstone-supported Bedrock server and gets a certificate
+(about a minute). Players join with your `DOMAIN` and port `19132`.
 
 ## Server Settings
 
@@ -65,6 +85,13 @@ Apply changes with `docker compose up -d`. Notes:
 - `MC_LEVEL_SEED` only applies when a world is first created. `MC_GAMEMODE` only affects an
   existing world if `MC_FORCE_GAMEMODE=true`.
 - Typos add an unused key; check the log for `Adding new key ... check spelling`.
+
+## Endstone upgrades
+
+Endstone and the Bedrock version it supports must be upgraded together. Update
+`ENDSTONE_VERSION` in `Dockerfile` only after checking the matching Endstone release notes.
+The essentials plugin is also pinned by commit so an upstream change cannot silently alter
+the server during an image rebuild.
 
 ## Folders
 

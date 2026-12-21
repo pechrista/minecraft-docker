@@ -1,7 +1,23 @@
 # Minecraft Bedrock Docker Stack
 
-Runs a Minecraft Bedrock server with automatic updates, nightly backups, and a TLS proxy
-with a free, auto-renewing Let's Encrypt certificate (required for iPhone/iPad players).
+Runs a Minecraft Bedrock server with automatic updates, persistent home commands, nightly
+backups, and a TLS proxy with a free, auto-renewing Let's Encrypt certificate (required
+for iPhone/iPad players).
+
+The server image installs a first-party Bedrock Script API behavior pack with these
+commands:
+
+| Command | Description |
+| --- | --- |
+| `/homes:sethome` | Save your current position as home. |
+| `/homes:home` | Teleport home and save the previous position for `/homes:back`. |
+| `/homes:delhome` | Delete your home. |
+| `/homes:back` | Return to your last death or pre-home teleport position. |
+
+Custom Bedrock commands must be namespaced, so the `homes:` prefix cannot be omitted.
+These commands are available to all players and do not require cheats. Home data is stored
+in the world and survives server restarts. The image grants this pack access only to the
+`@minecraft/server` Script API module.
 
 ## Before You Start
 

@@ -17,6 +17,8 @@ EXPOSE 19132/udp
 
 # Copy the startup script into the image
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY behavior_packs/home-commands /opt/behavior-packs/home-commands
+COPY script_config/home-commands-permissions.json /opt/script-config/home-commands-permissions.json
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
 # Run it

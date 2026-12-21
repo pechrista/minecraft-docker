@@ -1,11 +1,15 @@
 import {
   CommandPermissionLevel,
+  CustomCommandParamType,
   CustomCommandStatus,
   system,
   world,
 } from "@minecraft/server";
+import { MAX_HOMES } from "./config.js";
 
 const DATA_PROPERTY = "homes:data";
+const DEFAULT_HOME = "home";
+const HOME_NAME_PATTERN = /^[a-z0-9_-]{1,24}$/;
 const lastLocations = new Map();
 
 function commandPlayer(origin) {
@@ -44,7 +48,13 @@ function saveData(data) {
 
 function playerData(data, player) {
   data.players[player.id] ??= {};
-  return data.players[player.id];
+  const record = data.players[player.id];
+  if (record.home && !record.homes) {
+    record.homes = { [DEFAULT_HOME]: record.home };
+    delete record.home;
+  }
+  record.homes ??= {};
+  return record;
 }
 
 function reportError(player, operation, error) {
@@ -52,51 +62,100 @@ function reportError(player, operation, error) {
   player.sendMessage(`§c${operation} failed. Check the server log.`);
 }
 
-function setHome(player) {
+function homeName(value) {
+  const name = (value ?? DEFAULT_HOME).toLowerCase();
+  return HOME_NAME_PATTERN.test(name) ? name : undefined;
+}
+
+function homeList(record) {
+  return Object.keys(record.homes).sort();
+}
+
+function setHome(player, requestedName) {
   try {
+    const name = homeName(requestedName);
+    if (!name) {
+      player.sendMessage("§cHome names must be 1-24 characters using letters, numbers, _ or -.");
+      return;
+    }
+
     const data = loadData();
-    playerData(data, player).home = currentLocation(player);
+    const record = playerData(data, player);
+    if (!record.homes[name] && homeList(record).length >= MAX_HOMES) {
+      player.sendMessage(`§cYou have reached the limit of ${MAX_HOMES} homes.`);
+      return;
+    }
+
+    record.homes[name] = currentLocation(player);
     saveData(data);
-    player.sendMessage("§aHome set.");
+    player.sendMessage(`§aHome '${name}' set.`);
   } catch (error) {
     reportError(player, "Setting home", error);
   }
 }
 
-function goHome(player) {
+function goHome(player, requestedName) {
   try {
+    const name = homeName(requestedName);
+    if (!name) {
+      player.sendMessage("§cInvalid home name.");
+      return;
+    }
+
     const data = loadData();
     const record = playerData(data, player);
-    if (!record.home) {
-      player.sendMessage("§eYou do not have a home set.");
+    const destination = record.homes[name];
+    if (!destination) {
+      player.sendMessage(`§eHome '${name}' does not exist.`);
       return;
     }
 
     record.back = currentLocation(player);
     saveData(data);
-    player.teleport(record.home, {
-      dimension: world.getDimension(record.home.dimension),
+    player.teleport(destination, {
+      dimension: world.getDimension(destination.dimension),
     });
-    player.sendMessage("§aTeleported home.");
+    player.sendMessage(`§aTeleported to home '${name}'.`);
   } catch (error) {
     reportError(player, "Teleporting home", error);
   }
 }
 
-function deleteHome(player) {
+function deleteHome(player, requestedName) {
   try {
-    const data = loadData();
-    const record = playerData(data, player);
-    if (!record.home) {
-      player.sendMessage("§eYou do not have a home set.");
+    const name = homeName(requestedName);
+    if (!name) {
+      player.sendMessage("§cInvalid home name.");
       return;
     }
 
-    delete record.home;
+    const data = loadData();
+    const record = playerData(data, player);
+    if (!record.homes[name]) {
+      player.sendMessage(`§eHome '${name}' does not exist.`);
+      return;
+    }
+
+    delete record.homes[name];
     saveData(data);
-    player.sendMessage("§aHome deleted.");
+    player.sendMessage(`§aHome '${name}' deleted.`);
   } catch (error) {
     reportError(player, "Deleting home", error);
+  }
+}
+
+function listHomes(player) {
+  try {
+    const data = loadData();
+    const homes = homeList(playerData(data, player));
+    if (homes.length === 0) {
+      player.sendMessage("§eYou do not have any homes set.");
+      return;
+    }
+
+    player.sendMessage(`§aHomes (${homes.length}/${MAX_HOMES}): §f${homes.join(", ")}`);
+  } catch (error) {
+    reportError(player, "Listing homes", error);
   }
 }
 
@@ -121,15 +180,18 @@ function goBack(player) {
   }
 }
 
-function registerPlayerCommand(registry, name, description, handler) {
+function registerPlayerCommand(registry, name, description, handler, acceptsHomeName = false) {
   registry.registerCommand(
     {
       name,
       description,
       permissionLevel: CommandPermissionLevel.Any,
       cheatsRequired: false,
+      optionalParameters: acceptsHomeName
+        ? [{ type: CustomCommandParamType.String, name: "homeName" }]
+        : undefined,
     },
-    (origin) => {
+    (origin, requestedName) => {
       const player = commandPlayer(origin);
       if (!player) {
         return {
@@ -138,7 +200,7 @@ function registerPlayerCommand(registry, name, description, handler) {
         };
       }
 
-      system.run(() => handler(player));
+      system.run(() => handler(player, requestedName));
       return { status: CustomCommandStatus.Success };
     },
   );
@@ -146,9 +208,10 @@ function registerPlayerCommand(registry, name, description, handler) {
 
 system.beforeEvents.startup.subscribe((event) => {
   const registry = event.customCommandRegistry;
-  registerPlayerCommand(registry, "homes:sethome", "Set your home.", setHome);
-  registerPlayerCommand(registry, "homes:home", "Teleport to your home.", goHome);
-  registerPlayerCommand(registry, "homes:delhome", "Delete your home.", deleteHome);
+  registerPlayerCommand(registry, "homes:sethome", "Set a named home.", setHome, true);
+  registerPlayerCommand(registry, "homes:home", "Teleport to a named home.", goHome, true);
+  registerPlayerCommand(registry, "homes:delhome", "Delete a named home.", deleteHome, true);
+  registerPlayerCommand(registry, "homes:listhomes", "List your homes.", listHomes);
   registerPlayerCommand(registry, "homes:back", "Return to your previous location.", goBack);
 });
 

@@ -9,15 +9,21 @@ commands:
 
 | Command | Description |
 | --- | --- |
-| `/homes:sethome` | Save your current position as home. |
-| `/homes:home` | Teleport home and save the previous position for `/homes:back`. |
-| `/homes:delhome` | Delete your home. |
+| `/homes:sethome [name]` | Save your current position as a named home. |
+| `/homes:home [name]` | Teleport to a home and save the previous position for `/homes:back`. |
+| `/homes:delhome [name]` | Delete a named home. |
+| `/homes:listhomes` | List all your saved homes. |
 | `/homes:back` | Return to your last death or pre-home teleport position. |
 
 Custom Bedrock commands must be namespaced, so the `homes:` prefix cannot be omitted.
 These commands are available to all players and do not require cheats. Home data is stored
 in the world and survives server restarts. The image grants this pack access only to the
-`@minecraft/server` Script API module.
+`@minecraft/server` Script API module. Omitting `[name]` uses the home named `home`.
+Names are case-insensitive and may contain letters, numbers, `_`, or `-`.
+
+Each player can save 10 homes by default. Set `MC_HOMES_MAX` in the `bedrock-vanilla`
+environment to change the limit to a value from 1 through 50. Existing single-home data is
+automatically exposed as the named home `home`.
 
 ## Before You Start
 

@@ -82,6 +82,7 @@ if [ -f "$PROPS_FILE" ]; then
         { print }
         END {
             for (var in ENVIRON) {
+                if (var == "MC_HOMES_MAX") continue
                 if (var !~ /^MC_[A-Z0-9_]+$/ || (var in used)) continue
                 key = tolower(substr(var, 4))
                 gsub(/_/, "-", key)
@@ -109,6 +110,19 @@ mkdir -p "$(dirname "$PACK_DESTINATION")"
 cp -R "$PACK_SOURCE" "$PACK_DESTINATION"
 mkdir -p "$PACK_CONFIG_DIR"
 cp /opt/script-config/home-commands-permissions.json "$PACK_CONFIG_DIR/permissions.json"
+
+MAX_HOMES=${MC_HOMES_MAX:-10}
+case "$MAX_HOMES" in
+    ''|*[!0-9]*)
+        echo "Error: MC_HOMES_MAX must be an integer from 1 to 50." >&2
+        exit 1
+        ;;
+esac
+if [ "$MAX_HOMES" -lt 1 ] || [ "$MAX_HOMES" -gt 50 ]; then
+    echo "Error: MC_HOMES_MAX must be an integer from 1 to 50." >&2
+    exit 1
+fi
+printf 'export const MAX_HOMES = %s;\n' "$MAX_HOMES" > "$PACK_DESTINATION/scripts/config.js"
 
 LEVEL_NAME=$(awk -F= '$1 == "level-name" { print substr($0, index($0, "=") + 1); exit }' "$PROPS_FILE")
 LEVEL_NAME=${LEVEL_NAME:-Bedrock level}
